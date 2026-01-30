@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task 9: Random Forest - Credit Card Fraud Detection</title>
+    <link rel="stylesheet" href="./index.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>💳 Credit Card Fraud Detection</h1>
+            <p class="subtitle">Random Forest Ensemble Learning with Imbalanced Data Handling</p>
+        </header>
+
+        <div class="tabs">
+            <button class="tab-btn active" data-tab="upload">1. Data Upload</button>
+            <button class="tab-btn" data-tab="exploration">2. Data Exploration</button>
+            <button class="tab-btn" data-tab="preprocessing">3. Preprocessing</button>
+            <button class="tab-btn" data-tab="baseline">4. Baseline Model</button>
+            <button class="tab-btn" data-tab="randomforest">5. Random Forest</button>
+            <button class="tab-btn" data-tab="comparison">6. Model Comparison</button>
+            <button class="tab-btn" data-tab="importance">7. Feature Importance</button>
+            <button class="tab-btn" data-tab="interview">8. Interview Q&A</button>
+        </div>
+
+        <!-- Tab 1: Data Upload -->
+        <div class="tab-content active" id="upload">
+            <div class="section">
+                <h2>Upload Credit Card Transaction Dataset</h2>
+                <div class="upload-area">
+                    <input type="file" id="fileInput" accept=".csv" style="display: none;">
+                    <button class="btn-primary" onclick="document.getElementById('fileInput').click()">
+                        📁 Choose CSV File
+                    </button>
+                    <p class="info-text">Upload Credit Card Fraud Detection Dataset (CSV format)</p>
+                    <p class="hint">Expected columns: Time, V1-V28 (PCA features), Amount, Class</p>
+                    <button class="btn-secondary" id="loadSampleBtn">Load Sample Fraud Data</button>
+                </div>
+                <div id="uploadStatus" class="status-message"></div>
+                <div id="dataPreview" class="data-preview"></div>
+            </div>
+        </div>
+
+        <!-- Tab 2: Data Exploration -->
+        <div class="tab-content" id="exploration">
+            <div class="section">
+                <h2>Data Exploration & Class Imbalance Analysis</h2>
+                
+                <div class="stats-grid" id="dataStats"></div>
+                
+                <div class="charts-row">
+                    <div class="chart-box">
+                        <h3>Class Distribution</h3>
+                        <canvas id="classDistChart"></canvas>
+                        <div id="imbalanceInfo" class="info-box"></div>
+                    </div>
+                    <div class="chart-box">
+                        <h3>Amount Distribution by Class</h3>
+                        <canvas id="amountDistChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="alert-box info">
+                    <strong>⚠️ Class Imbalance Detected!</strong>
+                    <p>Fraud detection datasets are typically highly imbalanced. We'll use stratified sampling and appropriate metrics to handle this.</p>
+                </div>
+
+                <button class="btn-primary" id="proceedToPreprocessBtn">Proceed to Preprocessing →</button>
+            </div>
+        </div>
+
+        <!-- Tab 3: Preprocessing -->
+        <div class="tab-content" id="preprocessing">
+            <div class="section">
+                <h2>Data Preprocessing & Stratified Sampling</h2>
+                
+                <div class="preprocessing-controls">
+                    <div class="control-group">
+                        <label>Test Size (%):</label>
+                        <input type="range" id="testSize" min="10" max="40" value="20" step="5">
+                        <span id="testSizeValue">20%</span>
+                        <p class="hint">Percentage of data reserved for testing</p>
+                    </div>
+
+                    <div class="control-group">
+                        <label>Random State:</label>
+                        <input type="number" id="randomState" value="42" min="0">
+                        <p class="hint">Seed for reproducible results</p>
+                    </div>
+
+                    <div class="control-group">
+                        <label>
+                            <input type="checkbox" id="useStratified" checked>
+                            Use Stratified Sampling
+                        </label>
+                        <p class="hint">Maintains fraud ratio in train and test sets</p>
+                    </div>
+
+                    <div class="control-group">
+                        <label>
+                            <input type="checkbox" id="scaleFeatures" checked>
+                            Scale Amount Feature
+                        </label>
+                        <p class="hint">Normalize transaction amounts</p>
+                    </div>
+
+                    <div class="control-group">
+                        <label>Handle Imbalance:</label>
+                        <select id="imbalanceMethod">
+                            <option value="none">No Resampling</option>
+                            <option value="undersample">Random Undersampling</option>
+                            <option value="oversample">Random Oversampling</option>
+                            <option value="smote">SMOTE (Synthetic Minority Over-sampling)</option>
+                        </select>
+                        <p class="hint">Technique to balance the dataset</p>
+                    </div>
+
+                    <button class="btn-primary" id="preprocessBtn">🔄 Preprocess Data</button>
+                </div>
+
+                <div id="preprocessingResults" class="results-area"></div>
+            </div>
+        </div>
+
+        <!-- Tab 4: Baseline Model -->
+        <div class="tab-content" id="baseline">
+            <div class="section">
+                <h2>Baseline Model - Logistic Regression</h2>
+                
+                <div class="info-box">
+                    <p>Training a simple Logistic Regression model as baseline for comparison</p>
+                </div>
+
+                <div class="model-controls">
+                    <div class="control-group">
+                        <label>Max Iterations:</label>
+                        <input type="number" id="baselineMaxIter" value="1000" min="100" step="100">
+                    </div>
+
+                    <div class="control-group">
+                        <label>Class Weight:</label>
+                        <select id="baselineClassWeight">
+                            <option value="none">None</option>
+                            <option value="balanced">Balanced (Recommended)</option>
+                        </select>
+                        <p class="hint">Balanced weights help with imbalanced data</p>
+                    </div>
+
+                    <button class="btn-primary" id="trainBaselineBtn">🚀 Train Baseline Model</button>
+                </div>
+
+                <div id="baselineProgress" class="progress-area"></div>
+                <div id="baselineResults" class="results-area"></div>
+                <div id="baselineMetrics" class="metrics-grid"></div>
+            </div>
+        </div>
+
+        <!-- Tab 5: Random Forest -->
+        <div class="tab-content" id="randomforest">
+            <div class="section">
+                <h2>Random Forest Classifier</h2>
+                
+                <div class="model-controls">
+                    <div class="control-group">
+                        <label>Number of Trees (n_estimators):</label>
+                        <input type="range" id="nEstimators" min="10" max="200" value="100" step="10">
+                        <span id="nEstimatorsValue">100</span>
+                        <p class="hint">More trees = better performance but slower training</p>
+                    </div>
+
+                    <div class="control-group">
+                        <label>Max Depth:</label>
+                        <input type="range" id="rfMaxDepth" min="5" max="30" value="15" step="5">
+                        <span id="rfMaxDepthValue">15</span>
+                        <p class="hint">Maximum depth of each tree</p>
+                    </div>
+
+                    <div class="control-group">
+                        <label>Min Samples Split:</label>
+                        <input type="range" id="rfMinSamplesSplit" min="2" max="20" value="10" step="2">
+                        <span id="rfMinSamplesSplitValue">10</span>
+                    </div>
+
+                    <div class="control-group">
+                        <label>Min Samples Leaf:</label>
+                        <input type="range" id="rfMinSamplesLeaf" min="1" max="10" value="4" step="1">
+                        <span id="rfMinSamplesLeafValue">4</span>
+                    </div>
+
+                    <div class="control-group">
+                        <label>Max Features:</label>
+                        <select id="rfMaxFeatures">
+                            <option value="sqrt">sqrt (Recommended)</option>
+                            <option value="log2">log2</option>
+                            <option value="all">All Features</option>
+                        </select>
+                        <p class="hint">Number of features to consider for best split</p>
+                    </div>
+
+                    <div class="control-group">
+                        <label>Class Weight:</label>
+                        <select id="rfClassWeight">
+                            <option value="none">None</option>
+                            <option value="balanced">Balanced (Recommended)</option>
+                            <option value="balanced_subsample">Balanced Subsample</option>
+                        </select>
+                    </div>
+
+                    <button class="btn-primary" id="trainRFBtn">🌲 Train Random Forest</button>
+                </div>
+
+                <div id="rfProgress" class="progress-area"></div>
+                <div id="rfResults" class="results-area"></div>
+                <div id="rfMetrics" class="metrics-grid"></div>
+            </div>
+        </div>
+
+        <!-- Tab 6: Model Comparison -->
+        <div class="tab-content" id="comparison">
+            <div class="section">
+                <h2>Model Performance Comparison</h2>
+                
+                <div class="comparison-grid" id="comparisonMetrics"></div>
+                
+                <div class="charts-row">
+                    <div class="chart-box">
+                        <h3>Metrics Comparison</h3>
+                        <canvas id="metricsCompChart"></canvas>
+                    </div>
+                    <div class="chart-box">
+                        <h3>Confusion Matrices Comparison</h3>
+                        <canvas id="confusionCompChart"></canvas>
+                    </div>
+                </div>
+
+                <div id="bestModelInfo" class="alert-box success"></div>
+
+                <button class="btn-primary" id="saveModelBtn">💾 Save Best Model (Export JSON)</button>
+                <div id="saveStatus" class="status-message"></div>
+            </div>
+        </div>
+
+        <!-- Tab 7: Feature Importance -->
+        <div class="tab-content" id="importance">
+            <div class="section">
+                <h2>Feature Importance Analysis</h2>
+                
+                <div class="info-box">
+                    <p>Random Forest provides feature importance scores based on how much each feature contributes to reducing impurity across all trees.</p>
+                </div>
+
+                <div class="chart-box large">
+                    <h3>Top 15 Most Important Features</h3>
+                    <canvas id="featureImportanceChart"></canvas>
+                </div>
+
+                <div id="importanceInsights" class="insights-box"></div>
+
+                <button class="btn-secondary" id="downloadImportanceBtn">📊 Download Feature Importance Plot</button>
+            </div>
+        </div>
+
+        <!-- Tab 8: Interview Questions -->
+        <div class="tab-content" id="interview">
+            <div class="section">
+                <h2>📚 Interview Questions & Answers</h2>
+                
+                <div class="qa-container">
+                    <div class="qa-item">
+                        <h4>Q1: Why is accuracy misleading in fraud detection?</h4>
+                        <div class="answer">
+                            <p><strong>Accuracy is misleading in fraud detection due to severe class imbalance.</strong></p>
+                            
+                            <p><strong>Example Scenario:</strong></p>
+                            <ul>
+                                <li>Dataset: 10,000 transactions</li>
+                                <li>Fraudulent: 50 (0.5%)</li>
+                                <li>Legitimate: 9,950 (99.5%)</li>
+                            </ul>
+
+                            <p><strong>The Problem:</strong></p>
+                            <p>A naive model that predicts "Not Fraud" for ALL transactions would achieve <strong>99.5% accuracy</strong> but catch <strong>ZERO frauds!</strong></p>
+
+                            <div class="code-block">
+Accuracy = (TP + TN) / Total
+         = (0 + 9950) / 10000
+         = 99.5% ✗ Misleading!
+                            </div>
+
+                            <p><strong>Better Metrics for Imbalanced Data:</strong></p>
+                            <ul>
+                                <li><strong>Precision:</strong> Of predicted frauds, how many are actually frauds? (Minimize false alarms)</li>
+                                <li><strong>Recall:</strong> Of actual frauds, how many did we catch? (Minimize missed frauds)</li>
+                                <li><strong>F1-Score:</strong> Harmonic mean of precision and recall (Balanced measure)</li>
+                                <li><strong>AUC-ROC:</strong> Area under ROC curve (Overall discriminative ability)</li>
+                                <li><strong>Precision-Recall Curve:</strong> Better for highly imbalanced datasets</li>
+                            </ul>
+
+                            <p><strong>Key Takeaway:</strong> In fraud detection, we care more about catching frauds (recall) while maintaining reasonable precision to avoid too many false alarms.</p>
+                        </div>
+                    </div>
+
+                    <div class="qa-item">
+                        <h4>Q2: What is Random Forest?</h4>
+                        <div class="answer">
+                            <p><strong>Random Forest is an ensemble learning method that combines multiple decision trees to create a more robust and accurate model.</strong></p>
+
+                            <p><strong>How It Works:</strong></p>
+                            <ol>
+                                <li><strong>Bootstrap Sampling (Bagging):</strong> Create multiple random subsets of training data with replacement</li>
+                                <li><strong>Random Feature Selection:</strong> At each split, consider only a random subset of features</li>
+                                <li><strong>Build Multiple Trees:</strong> Train independent decision trees on each bootstrap sample</li>
+                                <li><strong>Aggregate Predictions:</strong> Majority voting for classification</li>
+                            </ol>
+
+                            <div class="code-block">
+Random Forest = Bootstrap + Random Features + Many Trees
+
+Tree 1 → Prediction A
+Tree 2 → Prediction B     } → Majority Vote → Final Prediction
+Tree 3 → Prediction A
+...
+Tree 100 → Prediction A
+                            </div>
+
+                            <p><strong>Key Advantages:</strong></p>
+                            <ul>
+                                <li><strong>Reduces Overfitting:</strong> Averaging reduces variance</li>
+                                <li><strong>Handles High Dimensionality:</strong> Works well with many features</li>
+                                <li><strong>Feature Importance:</strong> Provides importance scores</li>
+                                <li><strong>Robust to Outliers:</strong> Less sensitive than individual trees</li>
+                                <li><strong>No Feature Scaling Needed:</strong> Tree-based, so scale-invariant</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="qa-item">
+                        <h4>Q3: What is ensemble learning?</h4>
+                        <div class="answer">
+                            <p><strong>Ensemble learning combines multiple machine learning models to create a stronger predictor.</strong></p>
+
+                            <p><strong>Core Principle:</strong> "Wisdom of the Crowd" - Multiple models together make better decisions.</p>
+
+                            <p><strong>Types of Ensemble Methods:</strong></p>
+
+                            <div class="ensemble-type">
+                                <h5>1. Bagging (Bootstrap Aggregating)</h5>
+                                <ul>
+                                    <li><strong>Idea:</strong> Reduce variance by averaging multiple models</li>
+                                    <li><strong>Method:</strong> Train models on different random subsets</li>
+                                    <li><strong>Example:</strong> Random Forest</li>
+                                </ul>
+                            </div>
+
+                            <div class="ensemble-type">
+                                <h5>2. Boosting</h5>
+                                <ul>
+                                    <li><strong>Idea:</strong> Reduce bias by sequentially correcting errors</li>
+                                    <li><strong>Examples:</strong> AdaBoost, Gradient Boosting, XGBoost</li>
+                                </ul>
+                            </div>
+
+                            <div class="ensemble-type">
+                                <h5>3. Stacking</h5>
+                                <ul>
+                                    <li><strong>Idea:</strong> Combine different types of models</li>
+                                    <li><strong>Method:</strong> Use a meta-model to learn optimal combination</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="qa-item">
+                        <h4>Q4: What is n_estimators?</h4>
+                        <div class="answer">
+                            <p><strong>n_estimators is the hyperparameter controlling the number of trees in a Random Forest.</strong></p>
+
+                            <p><strong>Impact:</strong></p>
+                            <ul>
+                                <li><strong>Low (e.g., 10):</strong> Fast but less accurate, higher variance</li>
+                                <li><strong>High (e.g., 500):</strong> Slower but more accurate, lower variance</li>
+                            </ul>
+
+                            <p><strong>Important Note:</strong> Unlike neural networks, Random Forests generally DON'T overfit with more trees. More trees usually mean better performance up to a point with diminishing returns.</p>
+
+                            <p><strong>Practical Recommendation:</strong> Start with 100, increase if needed and computationally feasible.</p>
+                        </div>
+                    </div>
+
+                    <div class="qa-item">
+                        <h4>Q5: What is SMOTE?</h4>
+                        <div class="answer">
+                            <p><strong>SMOTE (Synthetic Minority Over-sampling Technique) handles imbalanced datasets by creating synthetic samples of the minority class.</strong></p>
+
+                            <p><strong>How SMOTE Works:</strong></p>
+                            <ol>
+                                <li>Select a minority sample (e.g., fraudulent transaction)</li>
+                                <li>Find k nearest neighbors from minority class</li>
+                                <li>Choose one neighbor randomly</li>
+                                <li>Create synthetic sample along the line connecting them</li>
+                            </ol>
+
+                            <div class="code-block">
+Original Fraud: [10, 20]
+Nearest Neighbor: [15, 25]
+
+Synthetic = Original + λ × (Neighbor - Original)
+where λ is random [0, 1]
+
+If λ = 0.6:
+Synthetic = [10, 20] + 0.6 × [5, 5]
+          = [13, 23]  ← New synthetic fraud
+                            </div>
+
+                            <p><strong>Advantages:</strong></p>
+                            <ul>
+                                <li>Reduces overfitting compared to simple duplication</li>
+                                <li>Creates diverse synthetic samples</li>
+                                <li>Improves minority class learning</li>
+                            </ul>
+
+                            <p><strong>Alternatives:</strong></p>
+                            <ul>
+                                <li>Random Undersampling</li>
+                                <li>Class Weights</li>
+                                <li>Cost-sensitive Learning</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p>Random Forest Credit Card Fraud Detection | Built with HTML, CSS, JavaScript</p>
+        </footer>
+    </div>
+
+    <script src="./index.js"></script>
+</body>
+</html>
